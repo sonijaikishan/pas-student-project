@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Performance Analyzer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --secondary-color: #1cc88a;
+            --light-gray: #f8f9fc;
+            --dark-gray: #5a5c69;
+        }
+        
+        body {
+            background-color: var(--light-gray);
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        .upload-container {
+            max-width: 800px;
+            margin: 3rem auto;
+            padding: 2rem;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+        }
+        
+        .upload-header {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--primary-color);
+        }
+        
+        .upload-area {
+            border: 2px dashed #d1d3e2;
+            border-radius: 8px;
+            padding: 2.5rem;
+            text-align: center;
+            background-color: #f8f9fc;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary-color);
+            background-color: #f0f4ff;
+        }
+        
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+        
+        .btn-upload {
+            background-color: var(--primary-color);
+            border: none;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            margin-top: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .btn-upload:hover {
+            background-color: #2e59d9;
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .file-info {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: var(--dark-gray);
+        }
+        
+        .or-divider {
+            display: flex;
+            align-items: center;
+            margin: 1.5rem 0;
+            color: var(--dark-gray);
+        }
+        
+        .or-divider::before,
+        .or-divider::after {
+            content: "";
+            flex: 1;
+            border-bottom: 1px solid #e3e6f0;
+        }
+        
+        .or-divider span {
+            padding: 0 1rem;
+        }
+        
+        .sample-csv {
+            background-color: #f8f9fc;
+            padding: 1rem;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            border-left: 3px solid var(--primary-color);
+            margin: 1.5rem 0;
+        }
+        
+        .alert {
+            border-radius: 8px;
+            border-left: 4px solid #e74a3b;
+        }
+        
+        .sample-header {
+            font-weight: 600;
+            color: var(--dark-gray);
+            margin-bottom: 0.5rem;
+        }
+        
+        .input-type-toggle .btn {
+            border-radius: 0;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+        }
+        
+        .input-type-toggle .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .input-type-toggle .btn-check:checked + .btn-outline-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .input-type-toggle .btn-group {
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="upload-container">
+            <div class="upload-header">
+                <h2><i class="fas fa-chart-line me-2"></i> Student Performance Analyzer</h2>
+                <p class="text-muted">Upload your student data to analyze performance metrics</p>
+            </div>
+            
+            {% if error %}
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle me-2"></i> {{ error }}
+            </div>
+            {% endif %}
+            
+            <form method="post" enctype="multipart/form-data">
+                <!-- Input Type Toggle -->
+                <div class="input-type-toggle mb-4">
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="inputType" id="uploadType" autocomplete="off" checked>
+                        <label class="btn btn-outline-primary" for="uploadType">
+                            <i class="fas fa-upload me-2"></i> Upload File
+                        </label>
+                        
+                        <input type="radio" class="btn-check" name="inputType" id="pasteType" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="pasteType">
+                            <i class="fas fa-paste me-2"></i> Paste Data
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- File Upload Section -->
+                <div id="fileUploadSection">
+                    <div class="upload-area" id="dropZone">
+                        <div class="upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <h5>Drag & drop your CSV file here</h5>
+                        <p class="text-muted mb-3">or</p>
+                        <label for="fileInput" class="btn btn-primary btn-upload">
+                            <i class="fas fa-folder-open me-2"></i> Browse Files
+                        </label>
+                        <input type="file" id="fileInput" class="file-input" name="file" accept=".csv">
+                        <div class="file-info" id="fileInfo">No file selected</div>
+                    </div>
+                </div>
+                
+                <!-- Text Input Section (initially hidden) -->
+                <div id="textInputSection" style="display: none;">
+                    <div class="mb-4">
+                        <label for="csvText" class="form-label fw-bold">
+                            <i class="fas fa-paste me-2"></i>Paste CSV Data
+                        </label>
+                        <textarea class="form-control" id="csvText" name="csv_text" rows="8" 
+                                placeholder="Paste your CSV data here..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="sample-section">
+                    <div class="sample-header"><i class="fas fa-info-circle me-2"></i>Expected CSV Format:</div>
+                    <div class="sample-csv">{{ sample_csv }}</div>
+                </div>
+                
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-chart-pie me-2"></i> Analyze Data
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // File input handling
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const dropZone = document.getElementById('dropZone');
+        
+        // Handle file selection
+        fileInput.addEventListener('change', (e) => {
+            if (fileInput.files.length > 0) {
+                fileInfo.textContent = `Selected: ${fileInput.files[0].name}`;
+            } else {
+                fileInfo.textContent = 'No file selected';
+            }
+        });
+        
+        // Drag and drop functionality
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            dropZone.style.borderColor = '#4e73df';
+            dropZone.style.backgroundColor = '#f0f4ff';
+        }
+        
+        function unhighlight() {
+            dropZone.style.borderColor = '#d1d3e2';
+            dropZone.style.backgroundColor = '#f8f9fc';
+        }
+        
+        // Handle dropped files
+        dropZone.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length) {
+                fileInput.files = files;
+                fileInfo.textContent = `Selected: ${files[0].name}`;
+            }
+        }
+        
+        // Click anywhere in drop zone to open file dialog
+        dropZone.addEventListener('click', (e) => {
+            // Only trigger file dialog if not clicking on the file input directly
+            if (e.target !== fileInput) {
+                fileInput.click();
+            }
+        });
+        
+        // Toggle between upload and paste inputs
+        const uploadType = document.getElementById('uploadType');
+        const pasteType = document.getElementById('pasteType');
+        const fileUploadSection = document.getElementById('fileUploadSection');
+        const textInputSection = document.getElementById('textInputSection');
+        
+        uploadType.addEventListener('change', () => {
+            if (uploadType.checked) {
+                fileUploadSection.style.display = 'block';
+                textInputSection.style.display = 'none';
+                // Clear textarea when switching to file upload
+                document.getElementById('csvText').value = '';
+            }
+        });
+        
+        pasteType.addEventListener('change', () => {
+            if (pasteType.checked) {
+                fileUploadSection.style.display = 'none';
+                textInputSection.style.display = 'block';
+                // Clear file input when switching to paste
+                fileInput.value = '';
+                fileInfo.textContent = 'No file selected';
+            }
+        });
+    </script>
+</body>
+</html>

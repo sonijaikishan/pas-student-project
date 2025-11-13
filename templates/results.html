@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body { background-color: #f8f9fa; }
+        .container { max-width: 1200px; margin-top: 20px; }
+        .card { box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .graph-container { height: 400px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .stat-card { background: white; padding: 15px; border-radius: 5px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Analysis Results</h1>
+            <a href="/" class="btn btn-secondary">Upload New</a>
+        </div>
+
+        <!-- Statistics -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Statistics</h2>
+            </div>
+            <div class="card-body">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h5>Mean Percentage</h5>
+                        <p class="h4 text-primary">{{ data.stats.mean_percentage }}%</p>
+                    </div>
+                    <div class="stat-card">
+                        <h5>Variance of Percentage</h5>
+                        <p class="h4 text-info">{{ data.stats.var_percentage }}</p>
+                    </div>
+                    <div class="stat-card">
+                        <h5>Mean Attendance</h5>
+                        <p class="h4 text-success">{{ data.stats.mean_attendance }}%</p>
+                    </div>
+                    <div class="stat-card">
+                        <h5>Variance of Attendance</h5>
+                        <p class="h4 text-warning">{{ data.stats.var_attendance }}</p>
+                    </div>
+                    <div class="stat-card">
+                        <h5>Correlation (Attendance & Performance)</h5>
+                        <p class="h4 text-danger">{{ data.stats.correlation }}</p>
+                    </div>
+                    <div class="stat-card">
+                        <h5>Predicted % for 85% Attendance</h5>
+                        <p class="h4 text-secondary">{{ data.stats.predicted_85 }}%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Student Data</h2>
+            </div>
+            <div class="card-body table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Attendance (%)</th>
+                            <th>DCCN</th>
+                            <th>PAS</th>
+                            <th>DCLD</th>
+                            <th>DS</th>
+                            <th>Business Essentials</th>
+                            <th>Total Marks</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in data.df %}
+                        <tr>
+                            <td>{{ row.Student }}</td>
+                            <td>{{ row['Attendance (%)'] }}</td>
+                            <td>{{ row.DCCN }}</td>
+                            <td>{{ row.PAS }}</td>
+                            <td>{{ row.DCLD }}</td>
+                            <td>{{ row.DS }}</td>
+                            <td>{{ row['Business Essentials'] }}</td>
+                            <td>{{ row['Total Marks'] }}</td>
+                            <td>{{ row.Percentage }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Graphs -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Visualizations</h2>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Attendance vs Performance</h5>
+                        <div id="scatter" class="graph-container"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Average Marks vs Students</h5>
+                        <div id="bar" class="graph-container"></div>
+                    </div>
+                </div>
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <h5>Performance Distribution</h5>
+                        <div id="hist" class="graph-container"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Pass vs Fail</h5>
+                        <div id="pie" class="graph-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing charts...');
+            
+            // Chart data from the server
+            const chartData = {
+                scatter: {{ data.graphs.scatter | tojson | safe }},
+                bar: {{ data.graphs.bar | tojson | safe }},
+                hist: {{ data.graphs.hist | tojson | safe }},
+                pie: {{ data.graphs.pie | tojson | safe }}
+            };
+            
+            // Function to safely plot a chart
+            function plotChart(containerId, chartData) {
+                try {
+                    const container = document.getElementById(containerId);
+                    if (!container) {
+                        console.error(`Container #${containerId} not found`);
+                        return;
+                    }
+
+                    // Clear previous content
+                    container.innerHTML = '';
+                    
+                    // Create a new div for the plot
+                    const plotDiv = document.createElement('div');
+                    plotDiv.style.width = '100%';
+                    plotDiv.style.height = '400px';
+                    container.appendChild(plotDiv);
+                    
+                    try {
+                        // Parse the chart data if it's a string
+                        const data = typeof chartData === 'string' ? JSON.parse(chartData) : chartData;
+                        
+                        // Plot the chart
+                        Plotly.newPlot(plotDiv, data.data, data.layout, {
+                            responsive: true,
+                            displayModeBar: true
+                        });
+                        
+                    } catch (e) {
+                        console.error(`Error plotting ${containerId}:`, e);
+                        container.innerHTML = `
+                            <div class="alert alert-warning">
+                                <h5>Error Loading Chart</h5>
+                                <p>${e.message || 'Unknown error occurred'}</p>
+                            </div>`;
+                    }
+                    
+                } catch (error) {
+                    console.error(`Error in plotChart for ${containerId}:`, error);
+                    const container = document.getElementById(containerId);
+                    if (container) {
+                        container.innerHTML = `
+                            <div class="alert alert-danger">
+                                <h5>Fatal Error</h5>
+                                <p>Failed to initialize chart. Please check console for details.</p>
+                            </div>`;
+                    }
+                }
+            }
+
+            // Initialize all charts with a small delay between each
+            try {
+                // Plot each chart with a small delay to prevent UI freezing
+                setTimeout(() => plotChart('scatter', chartData.scatter), 100);
+                setTimeout(() => plotChart('bar', chartData.bar), 200);
+                setTimeout(() => plotChart('hist', chartData.hist), 300);
+                setTimeout(() => plotChart('pie', chartData.pie), 400);
+
+                // Make charts responsive
+                window.addEventListener('resize', function() {
+                    ['scatter', 'bar', 'hist', 'pie'].forEach(id => {
+                        try {
+                            Plotly.Plots.resize(id);
+                        } catch (e) {
+                            console.warn(`Could not resize ${id}:`, e);
+                        }
+                    });
+                });
+
+            } catch (error) {
+                console.error('Error initializing charts:', error);
+                // Show error in all containers
+                ['scatter', 'bar', 'hist', 'pie'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.innerHTML = `
+                            <div class="alert alert-danger">
+                                <h5>Fatal Error</h5>
+                                <p>Failed to initialize charts. Please check console for details.</p>
+                            </div>`;
+                    }
+                });
+            }
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
